@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Explore buying patterns · Shopper Spectrum</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><strong>Shopper Spectrum</strong><a href="https://github.com/Ishank2301/shopping-spectrum">View source ↗</a></header>
+  <main>
+    <h1>Explore buying patterns</h1>
+    <p>Test a customer profile and explore product pairings. Both tools use the same synthetic purchase history for 80 shoppers.</p>
+    <article>
+      <form id="controls">
+        <div class="fields">
+          <label>Days since last order<input type="number" id="days" required value="3" min="0" max="36500" step="1"></label>
+          <label>Orders<input type="number" id="orders" required value="18" min="1" max="100000" step="1"></label>
+          <label>Total spend (£)<input type="number" id="spend" required value="1800" min="0" max="100000000.0" step="any"></label>
+          <label class="wide">Compare product<select id="product" required></select></label></div>
+        <button>Analyse sample →</button>
+      </form>
+      <section aria-live="polite">
+        <h2>Segment and product matches</h2>
+        <div id="results">Loading…</div>
+        <noscript>Please enable JavaScript for this interactive demo.</noscript>
+      </section>
+    </article>
+    <footer>The browser uses four K-means centres fit on standardized log features. Product scores are cosine similarities of buyer sets. No inputs are sent to a server.</footer>
+  </main>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

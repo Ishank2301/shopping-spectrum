@@ -8,6 +8,7 @@ The app provides the two deliverables from the project brief:
 from __future__ import annotations
 
 import datetime as dt
+from html import escape
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -221,7 +222,7 @@ def locate_default_dataset() -> Path | None:
     candidates = (
         Path("online_retail.csv"),
         Path("data/online_retail.csv"),
-        Path("../online_retail.csv"),
+        Path(__file__).with_name("sample.csv"),
     )
     return next((path for path in candidates if path.exists()), None)
 
@@ -249,6 +250,7 @@ def load_and_clean_data(source) -> tuple[pd.DataFrame | None, dict]:
     data["InvoiceDate"] = pd.to_datetime(data["InvoiceDate"], errors="coerce")
     data["Quantity"] = pd.to_numeric(data["Quantity"], errors="coerce")
     data["UnitPrice"] = pd.to_numeric(data["UnitPrice"], errors="coerce")
+    data = data.dropna(subset=["InvoiceNo"])
     data["InvoiceNo"] = data["InvoiceNo"].astype(str)
     data["Description"] = data["Description"].astype("string").str.strip()
 
@@ -271,6 +273,7 @@ def load_and_clean_data(source) -> tuple[pd.DataFrame | None, dict]:
         r"\.0$", "", regex=True
     )
     data["TotalAmount"] = data["Quantity"] * data["UnitPrice"]
+    data = data[np.isfinite(data["TotalAmount"])].copy()
     data["Month"] = data["InvoiceDate"].dt.to_period("M").dt.to_timestamp()
 
     report = {
@@ -344,12 +347,15 @@ def assign_business_labels(profile: pd.DataFrame) -> dict[int, str]:
 def train_segmentation_model(rfm: pd.DataFrame) -> dict:
     """Select a sensible K and train the final RFM segmentation model."""
     model_data = trim_rfm_outliers(rfm)
+    unique = len(model_data.drop_duplicates())
+    if len(model_data) < 4 or unique < 3:
+        raise ValueError("Please provide at least four customers with three distinct RFM profiles after trimming.")
     transformed = np.log1p(model_data[["Recency", "Frequency", "Monetary"]])
     scaler = StandardScaler()
     scaled = scaler.fit_transform(transformed)
 
     evaluations = []
-    for k in range(2, min(7, len(model_data))):
+    for k in range(2, min(7, len(model_data), unique + 1)):
         candidate = KMeans(n_clusters=k, random_state=42, n_init=20)
         labels = candidate.fit_predict(scaled)
         evaluations.append(
@@ -455,6 +461,9 @@ uploaded_file = st.sidebar.file_uploader(
 default_dataset = locate_default_dataset()
 source = uploaded_file if uploaded_file is not None else default_dataset
 
+if uploaded_file is None and default_dataset and default_dataset.name == "sample.csv":
+    st.info("Using synthetic sample purchases. Upload your own Online Retail CSV to replace them.")
+
 if source is None:
     st.info(
         "Upload the Online Retail CSV to activate both modules. You can also place "
@@ -532,7 +541,7 @@ with recommendation_tab:
                 st.markdown(
                     f"""
                     <div class="recommendation-card">
-                      <strong>{rank + 1}. {row['Product']}</strong><br>
+                      <strong>{rank + 1}. {escape(str(row['Product']))}</strong><br>
                       <span class="small-note">Similarity score: {row['Similarity']:.3f}</span>
                     </div>
                     """,
@@ -562,7 +571,11 @@ with segmentation_tab:
 
     rfm = create_rfm(data)
     with st.spinner("Training the customer segmentation model..."):
-        segmentation = train_segmentation_model(rfm)
+        try:
+            segmentation = train_segmentation_model(rfm)
+        except ValueError as exc:
+            st.warning(str(exc))
+            st.stop()
 
     segment_data = segmentation["rfm"]
     overview_left, overview_right = st.columns([1.15, 1])

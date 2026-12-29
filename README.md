@@ -1,5 +1,20 @@
 # 🛒 Shopper Spectrum - Customer Segmentation & Product Recommendations
 
+**[Live Demo](https://ishank2301.github.io/shopping-spectrum/)**
+
+Compare synthetic profiles and explore item recommendations. Run `python build_sample.py` to recreate the example CSV, K-means centres and item similarities. Streamlit can train on a local CSV and select the cluster count using silhouette scores.
+
+Run the browser demo from the repository root with `python -m http.server 8080 --directory demo` and open [localhost:8080](http://localhost:8080). It uses HTML, CSS and JavaScript without a build step, server credentials or uploads. Publish the contents of `demo/` on GitHub Pages.
+
+For the Python 3.11 and Streamlit app, start in a clean virtual environment.
+
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+No environment variables are required. The local app opens with synthetic data unless an Online Retail CSV is supplied. Install dependencies into a fresh virtual environment.
+
 An advanced e-commerce analytics platform that uses RFM (Recency, Frequency, Monetary) analysis combined with K-Means clustering to segment customers into distinct groups for targeted marketing and personalized recommendations.
 
 ## 🎯 Project Overview
@@ -38,8 +53,8 @@ The project uses the Online Retail dataset containing transactional data from an
 
 1. **Clone the Repository**
    ```bash
-   git clone https://github.com/yourusername/shopper-spectrum.git
-   cd shopper-spectrum
+   git clone https://github.com/Ishank2301/shopping-spectrum.git
+   cd shopping-spectrum
    ```
 
 2. **Create Virtual Environment** (Recommended)
@@ -58,7 +73,7 @@ The project uses the Online Retail dataset containing transactional data from an
    pip install -r requirements.txt
    ```
 
-4. **Download the Dataset**
+4. **Optional full dataset**
    - Download `online_retail.csv` from the UCI ML Repository
    - Place it in the project root directory or in a `data/` folder
 
@@ -76,7 +91,7 @@ The app will open in your browser at `http://localhost:8501`
 jupyter notebook
 ```
 
-Then open `🛒_Shopper_Spectrum_Customer_Segmentation_and_Product_Recommendations_in_E_Commerce.ipynb`
+Then open `🛒_Shopper_Spectrum.ipynb`
 
 ## 📁 Project Structure
 

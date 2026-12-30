@@ -20,39 +20,49 @@ function note(text) {
   item.textContent = text;
   results.append(item);
 }
-function options(id, labels) {
-  byId(id).replaceChildren(...labels.map(text => new Option(text, text)));
-}
+const api = location.hostname === 'ishank2301.github.io' ? 'https://ishank-shopper-spectrum.vercel.app' : '';
+const button = document.querySelector('#controls button');
+const product = byId('product');
 
-
-options('product', Object.keys(data.neighbors));
-function render() {
-  const vector = ['days','orders','spend'].map((key, i) =>
-    (Math.log1p(number(key)) - data.means[i]) / data.scales[i]);
-  const distances = data.centers.map(center =>
-    Math.hypot(...center.map((v, i) => v - vector[i])));
-  const segment = distances.indexOf(Math.min(...distances));
-  const labels = ['High-value', 'Regular', 'Occasional', 'At-risk'];
-  row('Closest segment', labels[segment]);
-  row('Distance to centre', distances[segment].toFixed(2));
-  note('The segment uses recency, frequency and monetary value. Product matches below use shared customers independently of this profile.');
-  note('Often purchased by buyers of ' + value('product'));
-  for (const [name, score] of data.neighbors[value('product')]) row(name, score.toFixed(3));
-}
-
-function refresh() {
-  results.replaceChildren();
+async function load() {
   try {
-    render();
-  } catch (error) {
-    results.replaceChildren();
-    note('Unable to calculate results. Check the fields and reload the page.');
-    console.error(error);
+    const res = await fetch(api + '/api/catalog');
+    if (!res.ok) throw new Error();
+    const catalog = await res.json();
+    product.replaceChildren(...catalog.products.map(p => new Option(p.name, p.id)));
+    product.value = '0';
+    if (product.selectedIndex < 0) product.selectedIndex = 0;
+    byId('summary').textContent = catalog.profiles.toLocaleString() + ' training profiles from ' +
+      catalog.start + ' to ' + catalog.end + '.';
+    button.disabled = false;
+    results.textContent = 'Choose a product and enter your order history to begin.';
+  } catch {
+    results.textContent = 'The catalog is unavailable. Refresh this page to try again.';
   }
 }
-byId('controls').addEventListener('submit', event => {
+
+byId('controls').addEventListener('submit', async event => {
   event.preventDefault();
-  refresh();
-  if (window.innerWidth <= 760) results.parentElement.scrollIntoView({block: 'nearest'});
+  button.disabled = true;
+  results.textContent = 'Comparing…';
+  const name = product.selectedOptions[0].textContent;
+  const payload = Object.fromEntries(['days','orders','spend','product'].map(id => [id, number(id)]));
+  try {
+    const res = await fetch(api + '/api/analyse', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error();
+    const result = await res.json();
+    results.replaceChildren();
+    row('Closest segment', result.segment);
+    row('Distance to centre', result.distance.toFixed(2));
+    note('Segments use order recency, frequency and spend. Product matches use the cosine similarity of buyer groups.');
+    note('Also purchased by buyers of ' + name);
+    for (const match of result.matches) row(match.name, match.score.toFixed(3));
+  } catch {
+    results.textContent = 'We could not compare these values. Check the entries and try again.';
+  } finally {
+    button.disabled = false;
+  }
 });
-refresh();
+load();

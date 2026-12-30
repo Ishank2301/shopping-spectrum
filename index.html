@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
   <title>Explore buying patterns · Shopper Spectrum</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -11,7 +12,7 @@
   <header><strong>Shopper Spectrum</strong><a href="https://github.com/Ishank2301/shopping-spectrum">View source ↗</a></header>
   <main>
     <h1>Explore buying patterns</h1>
-    <p>Test a customer profile and explore product pairings. Both tools use the same synthetic purchase history for 80 shoppers.</p>
+    <p>Compare an order history with retail segments and find products bought by similar groups of shoppers.</p>
     <article>
       <form id="controls">
         <div class="fields">
@@ -19,7 +20,7 @@
           <label>Orders<input type="number" id="orders" required value="18" min="1" max="100000" step="1"></label>
           <label>Total spend (£)<input type="number" id="spend" required value="1800" min="0" max="100000000.0" step="any"></label>
           <label class="wide">Compare product<select id="product" required></select></label></div>
-        <button>Analyse sample →</button>
+        <button disabled>Analyse →</button>
       </form>
       <section aria-live="polite">
         <h2>Segment and product matches</h2>
@@ -27,9 +28,8 @@
         <noscript>Please enable JavaScript for this interactive demo.</noscript>
       </section>
     </article>
-    <footer>The browser uses four K-means centres fit on standardized log features. Product scores are cosine similarities of buyer sets. No inputs are sent to a server.</footer>
+    <footer><span id="summary"></span> Trained on <a href="https://doi.org/10.24432/C5BW33">Online Retail by Daqing Chen</a>. The server processes your numbers without storing them. Only products with at least ten buyers and pairs with five shared buyers qualify.</footer>
   </main>
-  <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

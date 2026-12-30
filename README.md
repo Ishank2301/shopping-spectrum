@@ -1,10 +1,25 @@
 # 🛒 Shopper Spectrum - Customer Segmentation & Product Recommendations
 
-**[Live Demo](https://ishank2301.github.io/shopping-spectrum/)**
+**[Live Demo](https://ishank-shopper-spectrum.vercel.app/)** · [API health](https://ishank-shopper-spectrum.vercel.app/api/health)
 
-Compare synthetic profiles and explore item recommendations. Run `python build_sample.py` to recreate the example CSV, K-means centres and item similarities. Streamlit can train on a local CSV and select the cluster count using silhouette scores.
+The live FastAPI app queries a read-only SQLite catalog. It fits the same recency, frequency and monetary value pipeline as Streamlit. Server inference uses the fitted standardization parameters and nearest K-means centre. Product matches rank shared buyer groups by cosine similarity. The [Pages client](https://ishank2301.github.io/shopping-spectrum/) also calls the hosted API.
 
-Run the browser demo from the repository root with `python -m http.server 8080 --directory demo` and open [localhost:8080](http://localhost:8080). It uses HTML, CSS and JavaScript without a build step, server credentials or uploads. Publish the contents of `demo/` on GitHub Pages.
+## Reproduce the full-stack app
+
+Use Python 3.11 and a local Online Retail CSV. The export excludes customers, orders and source files. Each product has at least ten distinct buyers and each pair has five or more shared buyers. Profile inputs are processed in memory. No environment variables, database credentials or model API keys are required.
+
+```sh
+python -m pip install -r requirements.txt -r hosted/requirements.txt
+python prepare_catalog.py online_retail.csv
+python check_catalog.py online_retail.csv
+python -m uvicorn hosted.main:app --no-access-log
+```
+
+Open [localhost](http://127.0.0.1:8000/). The build copies the three UI files from `demo/` and writes `hosted/retail.sqlite`. Deploy only the prepared `hosted/` directory as FastAPI. For a separate Pages host, adjust the API origin in `demo/app.js` and the allowed Pages origin in `hosted/main.py`, then rebuild.
+
+This deployment used a local edition of [Online Retail by Daqing Chen](https://doi.org/10.24432/C5BW33) with dates in 2022–2023. The resulting four clusters cover 4,195 training profiles. The catalog holds 2,853 products and 14,215 directed matches. Results depend on the CSV edition. `check_catalog.py` compares server predictions with a fresh scikit-learn fit and verifies the top item similarities.
+
+## Local Streamlit app
 
 For the Python 3.11 and Streamlit app, start in a clean virtual environment.
 

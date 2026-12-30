@@ -174,3 +174,9 @@ results/
 
 # Pickle files
 *.pickle
+
+# Generated SQLite catalog and copied UI assets
+hosted/*.sqlite
+hosted/*.tmp
+hosted/app.js
+hosted/style.css

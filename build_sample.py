@@ -57,4 +57,4 @@ for product, people in audiences.items():
                for other, buyers in audiences.items() if other != product and people & buyers]
     neighbors[product] = sorted(matches, key=lambda item: -item[1])[:5]
 payload = dict(means=means, scales=scales, centers=centers, neighbors=neighbors)
-(base / "demo/data.js").write_text("const data = " + json.dumps(payload, indent=2) + ";\n", encoding="utf8")
+(base / "sample-fixture.js").write_text("const data = " + json.dumps(payload, indent=2) + ";\n", encoding="utf8")

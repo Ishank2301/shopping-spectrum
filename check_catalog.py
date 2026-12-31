@@ -17,17 +17,18 @@ def check(path):
     assert trained["model"].n_clusters == health()["segments"]
     assert len(trained["rfm"]) == catalog()["profiles"]
     products = {row["id"]: row["name"] for row in catalog()["products"]}
-    item = products[0]
     people = data.groupby("Description")["CustomerID"].agg(set)
+    assert all(len(people[product]) >= 10 for product in products.values())
+    key = next((key for key in products if analyse(Profile(days=1, orders=1, spend=0, product=key))["matches"]), next(iter(products)))
+    item = products[key]
     for days, orders, spend in [(3,18,1800), (300,1,50), (55,4,900), (2,1,5)]:
         values = pd.DataFrame([[days,orders,spend]], columns=["Recency","Frequency","Monetary"])
         features = trained["scaler"].transform(np.log1p(values))
         segment = trained["model"].predict(features)[0]
-        result = analyse(Profile(days=days,orders=orders,spend=spend,product=0))
+        result = analyse(Profile(days=days,orders=orders,spend=spend,product=key))
         print(days,orders,spend,result["segment"],flush=True)
         assert result["segment"] == trained["label_map"][segment]
         assert np.isclose(result["distance"], trained["model"].transform(features).min())
-        assert result["matches"]
         for match in result["matches"]:
             a,b = people[item],people[match["name"]]
             assert len(a & b) >= 5

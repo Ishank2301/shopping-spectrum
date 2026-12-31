@@ -30,8 +30,7 @@ async function load() {
     if (!res.ok) throw new Error();
     const catalog = await res.json();
     product.replaceChildren(...catalog.products.map(p => new Option(p.name, p.id)));
-    product.value = '0';
-    if (product.selectedIndex < 0) product.selectedIndex = 0;
+    product.selectedIndex = 0;
     byId('summary').textContent = catalog.profiles.toLocaleString() + ' training profiles from ' +
       catalog.start + ' to ' + catalog.end + '.';
     button.disabled = false;
@@ -57,6 +56,7 @@ byId('controls').addEventListener('submit', async event => {
     row('Closest segment', result.segment);
     row('Distance to centre', result.distance.toFixed(2));
     note('Segments use order recency, frequency and spend. Product matches use the cosine similarity of buyer groups.');
+    if (!result.matches.length) { note('No related products met the minimum buyer threshold. Choose another item.'); return; }
     note('Also purchased by buyers of ' + name);
     for (const match of result.matches) row(match.name, match.score.toFixed(3));
   } catch {

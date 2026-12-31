@@ -43,7 +43,7 @@ def health():
                       (SELECT COUNT(*) FROM segment) AS segments,
                       (SELECT COUNT(*) FROM pairings) AS matches,
                       (SELECT COUNT(*) FROM scaler) AS dimensions""")[0]
-    if min(counts.values()) < 1 or counts["dimensions"] != 3:
+    if not counts["segments"] or not counts["products"] or counts["dimensions"] != 3:
         raise HTTPException(503, "Incomplete model")
     return {"status": "ok", "database": "sqlite", **counts}
 
@@ -66,7 +66,7 @@ class Profile(BaseModel):
 def analyse(profile: Profile):
     matches = query("""SELECT p.name, m.score FROM pairings m JOIN product p ON p.id=m.peer
                        WHERE m.product=? ORDER BY m.score DESC, p.name""", (profile.product,))
-    if not matches:
+    if not matches and not query("SELECT 1 FROM product WHERE id=?", (profile.product,)):
         raise HTTPException(404, "Unknown product")
     stats = query("SELECT mean,scale FROM scaler ORDER BY position")
     vector = [(math.log1p(x) - row["mean"]) / row["scale"] for x, row in

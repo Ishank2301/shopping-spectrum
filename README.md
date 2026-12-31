@@ -2,7 +2,16 @@
 
 **[Live Demo](https://ishank-shopper-spectrum.vercel.app/)** · [API health](https://ishank-shopper-spectrum.vercel.app/api/health)
 
-The live FastAPI app queries a read-only SQLite catalog. It fits the same recency, frequency and monetary value pipeline as Streamlit. Server inference uses the fitted standardization parameters and nearest K-means centre. Product matches rank shared buyer groups by cosine similarity. The [Pages client](https://ishank2301.github.io/shopping-spectrum/) also calls the hosted API.
+The live FastAPI app queries a read-only SQLite catalog. The offline builder fits the same recency, frequency and monetary value pipeline as Streamlit. Server inference uses the fitted standardization parameters and nearest K-means centre. Product matches rank shared buyer groups by cosine similarity. The [Pages client](https://ishank2301.github.io/shopping-spectrum/) also calls the hosted API.
+
+## Next-stage engineering plan
+
+[Engineering roadmap](ROADMAP.md) · Planned work in delivery order
+
+1. Validate catalog integrity and make missing products recoverable.
+2. Gate FastAPI and Pages releases on a matching catalog.
+3. Track segment drift, ranking quality and query time.
+4. Compare dated cohorts and measure recommendation changes.
 
 ## Reproduce the full-stack app
 
@@ -145,47 +154,13 @@ Three key metrics for customer segmentation:
 - Filtering cancelled transactions
 - Removing non-positive quantities and prices
 
-### 4. Clustering Models Implemented
+### 4. Clustering methods
 
-#### Model 1: K-Means Clustering ⭐ (Best)
-- **Silhouette Score**: 0.5089
-- Creates 3 distinct customer segments
-- Fast and interpretable results
+The offline builder fits K-means after a log transformation and standardization. It compares eligible cluster counts by silhouette score. The notebook also discusses hierarchical clustering and DBSCAN. Their metrics do not describe the hosted release.
 
-#### Model 2: Hierarchical Clustering
-- Dendrogram-based approach
-- Silhouette Score: ~0.4650
-- Better for understanding cluster relationships
+## 📊 Customer segments
 
-#### Model 3: DBSCAN
-- Density-based clustering
-- Useful for identifying outliers
-- Variable cluster numbers
-
-## 📊 Customer Segments
-
-### Segment 0: VIP/Loyal Customers 🌟
-- **Characteristics**: High recency, high frequency, high monetary value
-- **Business Impact**: Core revenue drivers
-- **Strategy**: VIP loyalty programs, exclusive perks, premium support
-
-### Segment 1: Regular Customers 🚀
-- **Characteristics**: Medium recency, medium frequency, medium monetary
-- **Business Impact**: Consistent revenue base
-- **Strategy**: Engagement campaigns, upselling opportunities
-
-### Segment 2: At-Risk Customers ⚠️
-- **Characteristics**: High recency (inactive), low frequency, low monetary
-- **Business Impact**: Churn risk
-- **Strategy**: Win-back campaigns, special incentives, re-engagement
-
-## 📈 Key Insights
-
-1. **Geographic Concentration**: UK market dominates with 90%+ revenue
-2. **Temporal Patterns**: Peak shopping during 10 AM - 3 PM on weekdays
-3. **Seasonal Trends**: Holiday season shows significant revenue spike
-4. **Price Elasticity**: Bulk orders correlate with low-price items
-5. **Customer Behavior**: High frequency and monetary correlation (0.43)
+`retail.py` selects a cluster count using silhouette scores and assigns names from the cluster profiles. The current four groups are High-Value, At-Risk, Regular and Occasional. Never assume that a numeric cluster ID keeps the same meaning after a refit. The notebook explores additional methods. The deployed scorer uses K-means only.
 
 ## 🛠️ Technologies Used
 
@@ -260,27 +235,13 @@ Execute cells sequentially to:
 **Problem**: Day-of-week analysis incomplete
 **Solution**: Added 'Saturday' to day_order list for complete week analysis
 
-## 🔒 Model Persistence
+## 🔒 Model persistence
 
-The trained models are saved for reuse:
+The hosted service reads scaling parameters and cluster centers from `hosted/retail.sqlite`. Rebuild with `prepare_catalog.py` and rerun `check_catalog.py` for each input edition.
 
-```python
-# Save models
-joblib.dump(kmeans, 'kmeans_model.pkl')
-joblib.dump(scaler, 'scaler.pkl')
+## 📊 Performance metrics
 
-# Load for predictions
-loaded_model = joblib.load('kmeans_model.pkl')
-predictions = loaded_model.predict(new_data)
-```
-
-## 📊 Performance Metrics
-
-| Metric | Value | Interpretation |
-|--------|-------|-----------------|
-| Silhouette Score | 0.5089 | Moderate cluster separation |
-| Inertia (K-Means) | Minimized | Optimal cluster configuration |
-| Sample Size | 4,000+ | Significant customer base |
+Report the input period, retained profile count, chosen cluster count and silhouette score from the same fit. Notebook scores can differ from the hosted snapshot.
 
 ## 🤝 Contributing
 
@@ -294,7 +255,7 @@ Contributions are welcome! To contribute:
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This checkout has no standalone license file. Confirm reuse terms with the maintainer. The retail dataset has its own attribution and terms at the linked source.
 
 ## 🙏 Acknowledgments
 
@@ -317,12 +278,7 @@ For questions or support, please:
 - [x] Exploratory data analysis
 - [x] Hypothesis testing
 - [ ] Advanced recommendation engine
-- [ ] Product recommendation system
+- [x] Product recommendations by shared buyers
 - [ ] Time-series forecasting
 - [ ] Real-time dashboard
-- [ ] API deployment on cloud
-
----
-
-**Last Updated**: 2024
-**Status**: Active & Maintained
+- [x] FastAPI deployment on Vercel

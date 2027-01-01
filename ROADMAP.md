@@ -12,10 +12,12 @@ The phases below are planned. Each exit check must pass before the next phase. P
 
 **Handle incomplete catalogs and unsupported selections**
 
-- [ ] Validate the scaler order and three positive scales in `prepare_catalog.py`. Add checks for duplicate or orphaned product links, self-recommendations, nonfinite centers and scores outside the unit interval. Publish the catalog only after all checks succeed.
-- [ ] `/api/analyse` currently returns the same 404 when no match exists. Separate an unknown product from a known one with no supported peer. Return the valid segment with an empty recommendation list for the latter.
+- [x] Validate the scaler order and three positive scales in `prepare_catalog.py`. Add checks for duplicate or orphaned product links, self-recommendations, nonfinite centers and scores outside the unit interval. Publish the catalog only after all checks succeed.
+- [x] `/api/analyse` currently returns the same 404 when no match exists. Separate an unknown product from a known one with no supported peer. Return the valid segment with an empty recommendation list for the latter.
 
 **Exit check** — Replace the fixed product ID 0 in `check_catalog.py` with a product from the exported catalog. Test a CSV where the first eligible product has no supported peer. Run against the approved CSV and a small boundary fixture. Match the reference segment and distance. Require ten distinct buyers per product and five shared buyers per recommended pair.
+
+**Phase 1 verification** — Validated catalog relationships and scaler inputs. Distinguished unknown products from those without supported peers. Catalog tests, both peer states and a live mobile form.
 
 ## Phase 2 · Production infrastructure and CI/CD
 

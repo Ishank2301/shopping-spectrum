@@ -1,0 +1,71 @@
+name: Verify release
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check service and containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install ruff numpy scipy pandas scikit-learn -r hosted/requirements.txt
+          ruff check --select E9,F63,F7,F82 hosted/main.py retail.py check_catalog.py prepare_catalog.py fixture_catalog.py smoke_catalog.py
+          python -m unittest test_catalog
+          python fixture_catalog.py fixture.csv
+          python prepare_catalog.py fixture.csv
+          python check_catalog.py fixture.csv
+          docker compose up --build --wait
+          python smoke_catalog.py http://localhost:8000
+          docker compose down
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+    needs: verify
+    runs-on: [self-hosted, linux, x64, private-ml]
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare allowlisted service
+        env:
+          TRANSACTIONS: ${{ vars.TRANSACTIONS }}
+        run: |
+          docker build --no-cache --target artifact --secret id=transactions,src="$TRANSACTIONS" --output "$RUNNER_TEMP/catalog" .
+          mv "$RUNNER_TEMP/catalog/hosted" "$RUNNER_TEMP/release"
+      - name: Promote only a healthy preview
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}" "${VERCEL_TOKEN:?}"
+          cd "$RUNNER_TEMP/release"
+          npm install -g vercel@69.11.0
+          url=$(vercel deploy --yes --token "$VERCEL_TOKEN")
+          vercel curl /api/health --deployment "$url" --token "$VERCEL_TOKEN" -- -fsS | python -c 'import json,sys; assert isinstance(json.load(sys.stdin),dict)'
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+          python "$GITHUB_WORKSPACE/smoke_catalog.py" https://ishank-shopper-spectrum.vercel.app

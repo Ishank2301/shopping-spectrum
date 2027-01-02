@@ -282,3 +282,11 @@ For questions or support, please:
 - [ ] Time-series forecasting
 - [ ] Real-time dashboard
 - [x] FastAPI deployment on Vercel
+
+## Container release
+
+Run `python fixture_catalog.py fixture.csv` in a fresh checkout. Install numpy, scipy, pandas, scikit-learn and the hosted requirements. Run `python prepare_catalog.py fixture.csv` then `docker compose up --build --wait` and `python smoke_catalog.py http://localhost:8000`. Stop with `docker compose down`.
+
+Use an isolated production runner labelled private-ml for actual data. Set TRANSACTIONS to a protected CSV outside the checkout in the production environment. Build with `docker build --no-cache --secret id=transactions,src="$TRANSACTIONS" -t retail .`. Secret changes do not invalidate the cache. Publish Vercel first. The Pages client refreshes stale selections. The HTTP probe verifies the release digest using the Pages origin. Roll back the application and catalog together.
+
+Push and pull requests run CI in GitHub Actions. To publish from the default branch, protect the production environment with reviewers, set VERCEL_TOKEN as a secret and VERCEL_ORG_ID and VERCEL_PROJECT_ID as environment variables, then manually dispatch Verify release. This builds a fresh allowlisted directory and checks Vercel preview health before production. Keep the client and SQLite catalog together. If a prediction or health probe fails, use Vercel rollback to restore the previous deployment.

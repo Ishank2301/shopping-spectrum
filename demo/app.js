@@ -24,11 +24,13 @@ const api = location.hostname === 'ishank2301.github.io' ? 'https://ishank-shopp
 const button = document.querySelector('#controls button');
 const product = byId('product');
 
+let releaseId;
 async function load() {
   try {
     const res = await fetch(api + '/api/catalog');
     if (!res.ok) throw new Error();
     const catalog = await res.json();
+    releaseId = catalog.release;
     product.replaceChildren(...catalog.products.map(p => new Option(p.name, p.id)));
     product.selectedIndex = 0;
     byId('summary').textContent = catalog.profiles.toLocaleString() + ' training profiles from ' +
@@ -47,11 +49,18 @@ byId('controls').addEventListener('submit', async event => {
   const name = product.selectedOptions[0].textContent;
   const payload = Object.fromEntries(['days','orders','spend','product'].map(id => [id, number(id)]));
   try {
+    payload.release = releaseId;
     const res = await fetch(api + '/api/analyse', {
       method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
     });
+    if (res.status === 404 || res.status === 409) {
+      await load();
+      if (product.options.length) note('The catalog changed. Select your product again.');
+      return;
+    }
     if (!res.ok) throw new Error();
     const result = await res.json();
+    if (result.release !== releaseId) throw new Error();
     results.replaceChildren();
     row('Closest segment', result.segment);
     row('Distance to centre', result.distance.toFixed(2));

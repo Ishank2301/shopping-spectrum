@@ -23,10 +23,12 @@ The phases below are planned. Each exit check must pass before the next phase. P
 
 **Release one catalog with both clients**
 
-- [ ] Add a multi-stage Dockerfile. Fit and validate with `retail.py` in a protected builder. Copy only the prepared `hosted/` directory into a slim runtime. Use Docker Compose to mount a read-only fixture catalog for API tests.
-- [ ] In GitHub Actions run Ruff, catalog checks on a small fixture, and HTTP tests for `/api/catalog` and `/api/analyse`. Keep the actual transaction file off public runners. Build the approved release in a protected job.
+- [x] Add a multi-stage Dockerfile. Fit and validate with `retail.py` in a protected builder. Copy only the prepared `hosted/` directory into a slim runtime. Use Docker Compose to mount a read-only fixture catalog for API tests.
+- [x] In GitHub Actions run Ruff, catalog checks on a small fixture, and HTTP tests for `/api/catalog` and `/api/analyse`. Keep the actual transaction file off public runners. Build the approved release in a protected job.
 
 **Exit check** — Promote Vercel first and verify the Pages origin with the same release ID. A stale product ID must trigger a catalog refresh. Keep the previous client and database pair for rollback.
+
+**Phase 2 delivery** — See [container release](README.md#container-release) for reproducible checks, deployment gates and rollback.
 
 ## Phase 3 · Observability and benchmarking
 
